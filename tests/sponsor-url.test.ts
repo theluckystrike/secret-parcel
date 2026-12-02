@@ -5,7 +5,7 @@ import manifest from '../manifest.json';
 import { SPONSORS } from '../src/pro';
 import { createGitHubSponsors, fillGetProSetting, showProNotice } from '../src/sponsors-adapter';
 
-const WANT = 'https://github.com/sponsors/theluckystrike/sponsorships?tier_id=666162&frequency=one-time&metadata_source=secret-parcel-all';
+const WANT = 'https://github.com/sponsors/theluckystrike/sponsorships?tier_id=690565&frequency=one-time&metadata_source=secret-parcel-all';
 const UI = { proSummary: 'Pro adds saved export profiles.', priceText: 'Sponsor $5 a month, or $15 once.' };
 
 function manager() {
