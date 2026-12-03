@@ -16,14 +16,21 @@ function manager() {
 describe('secret-parcel Sponsor URL', () => {
 	afterEach(() => vi.restoreAllMocks());
 
-	it('the Get pro row opens the $15 one-time tier with metadata_source=<plugin id>-all', () => {
+	it('the Get pro row opens the $29 one-time, $9 monthly, tools, and starter vault links', () => {
 		expect(manifest.id).toBe('secret-parcel');
 		const pro = manager();
 		const open = vi.spyOn(window, 'open').mockImplementation(() => null);
 		const setting = new Setting(document.createElement('div'));
 		fillGetProSetting(setting as never, pro, UI);
-		setting.controlEl.querySelector('button')?.click();
-		expect(open.mock.calls).toEqual([[WANT]]);
+		const buttons = Array.from(setting.controlEl.querySelectorAll('button'));
+		expect(buttons.map((b) => b.textContent)).toEqual(['Sponsor $29 once', 'Sponsor $9/mo', 'Free tools', 'Starter vault']);
+		for (const b of buttons) b.click();
+		expect(open.mock.calls).toEqual([
+			[WANT],
+			['https://github.com/sponsors/theluckystrike/sponsorships?tier_id=690564&frequency=recurring&metadata_source=secret-parcel-all'],
+			['https://notemods.com/tools/'],
+			['https://notemods.com/starter-vault/'],
+		]);
 	});
 
 	it('the Pro notice button opens the same URL', () => {

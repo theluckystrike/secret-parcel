@@ -2,7 +2,7 @@
 // device-local state, the "Get Pro" settings rows and a Pro guard.
 // Products import it as the ./github-obsidian entry of this package.
 import { Notice, requestUrl, type App, type Component, type RequestUrlResponsePromise, type Setting } from 'obsidian';
-import { ACCESS_TOKEN_URL, COPY_TAG, DEVICE_CODE_URL, GRAPHQL_URL, sponsorUrl, type DeviceCode, type SponsorsConfig } from './license/index';
+import { ACCESS_TOKEN_URL, COPY_TAG, DEVICE_CODE_URL, GRAPHQL_URL, monthlySponsorUrl, sponsorUrl, type DeviceCode, type SponsorsConfig } from './license/index';
 import { SponsorsManager, type SponsorsState, type SponsorsStateStore, type TokenStore } from './license/index';
 import type { HttpClient, HttpRequest, HttpResponse } from './license/index';
 
@@ -173,9 +173,24 @@ export function fillGetProSetting(setting: Setting, pro: SponsorsManager, ui: Sp
 	setting.setDesc(`${ui.proSummary} ${ui.priceText} ${CATALOG_TEXT} Sponsor on GitHub, then sign in below with the same GitHub account.`);
 	setting.addButton((b) =>
 		b
-			.setButtonText('Sponsor on GitHub')
+			.setButtonText('Sponsor $29 once')
 			.setCta()
 			.onClick(() => openUrl(sponsorUrl(pro.config, COPY_TAG))),
+	);
+	setting.addButton((b) =>
+		b
+			.setButtonText('Sponsor $9/mo')
+			.onClick(() => openUrl(monthlySponsorUrl(pro.config, COPY_TAG))),
+	);
+	setting.addButton((b) =>
+		b
+			.setButtonText('Free tools')
+			.onClick(() => openUrl('https://notemods.com/tools/')),
+	);
+	setting.addButton((b) =>
+		b
+			.setButtonText('Starter vault')
+			.onClick(() => openUrl('https://notemods.com/starter-vault/')),
 	);
 }
 
