@@ -6,7 +6,7 @@ import { SPONSORS } from '../src/pro';
 import { createGitHubSponsors, fillGetProSetting, showProNotice } from '../src/sponsors-adapter';
 
 const WANT = 'https://github.com/sponsors/theluckystrike/sponsorships?tier_id=690565&frequency=one-time&metadata_source=secret-parcel-all';
-const UI = { proSummary: 'Pro adds saved export profiles.', priceText: 'Sponsor $5 a month, or $15 once.' };
+const UI = { proSummary: 'Pro adds saved export profiles.', priceText: 'Sponsor $29 once or $9 a month.' };
 
 function manager() {
 	const app = App.createConfigured__({ files: {} });
