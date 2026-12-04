@@ -3,7 +3,7 @@ import { webcrypto } from 'node:crypto';
 import { App } from 'obsidian-test-mocks/obsidian';
 import SecretParcelPlugin from '../src/main';
 import { normalizeSettings } from '../src/settings';
-import { validatePayload, writePayload, preview, decrypt, type Storage } from '../src/parcel';
+import { validatePayload, writePayload, preview, decrypt, encrypt, checkPassphrase, folderPath, fileStamp, filterIds, type Storage } from '../src/parcel';
 import manifest from '../manifest.json';
 import { bindPro, resetPro, SPONSORS, isPro } from '../src/pro';
 import { SponsorsManager } from '../src/license/index';
@@ -62,5 +62,43 @@ describe('backup retention with a reused path', () => {
   expect(b.path).toBe(a.path);
   expect(p.app.vault.getFileByPath(b.path)).not.toBeNull();
   expect(p.prefs.backups).toEqual([b.path]);
+ });
+});
+
+describe('defensive edge-case hardening', () => {
+ afterEach(resetPro);
+ it('decrypts valid parcel prefixed with UTF-8 BOM and CRLF line endings', async () => {
+  const parcel = await encrypt({ entries: [{ id: 'bom-key', value: 'bom-val' }] }, 'correct horse');
+  const crlf = `\uFEFF${JSON.stringify(parcel, null, 2).replace(/\n/g, '\r\n')}`;
+  expect(await decrypt(crlf, 'correct horse')).toEqual({ entries: [{ id: 'bom-key', value: 'bom-val' }] });
+ });
+ it('rejects non-string passphrases and malformed folder segments', () => {
+  expect(() => checkPassphrase(null as unknown as string)).toThrow('Passphrase');
+  expect(() => folderPath(null as unknown as string)).toThrow('normal vault folder');
+  expect(() => folderPath('Secret Parcels.')).toThrow('normal vault folder');
+  expect(() => folderPath('Secret / Parcels')).toThrow('normal vault folder');
+  expect(() => folderPath('Secret\u0000Parcels')).toThrow('normal vault folder');
+  expect(folderPath('Secret\\Sub')).toBe('Secret/Sub');
+ });
+ it('guards fileStamp against invalid dates and filterIds against non-arrays', () => {
+  expect(fileStamp(new Date('invalid'))).toMatch(/^\d{4}-\d{2}-\d{2}-\d{4}$/);
+  expect(filterIds(null as unknown as string[], 'a')).toEqual([]);
+  expect(filterIds(['ab', 'cd'], null as unknown as string)).toEqual(['ab', 'cd']);
+ });
+ it('normalizes corrupted settings, blank folders, blank profile names, and Windows backup paths', () => {
+  expect(normalizeSettings('corrupt' as unknown as null).folder).toBe('Secret Parcels');
+  expect(normalizeSettings([] as unknown as null).keep).toBe(5);
+  expect(normalizeSettings({ folder: '   ' }).folder).toBe('Secret Parcels');
+  expect(normalizeSettings({ profiles: [{ name: '   ', prefix: '', folder: 'A' }, { name: 'Work', prefix: 'w-', folder: 'A' }] }).profiles).toHaveLength(1);
+  expect(normalizeSettings({ backups: ['Secret Parcels\\backup-2026-10-12-1200.secretparcel.json'] }).backups).toEqual(['Secret Parcels/backup-2026-10-12-1200.secretparcel.json']);
+ });
+ it('clears pro reference on onunload', () => {
+  const p = plugin();
+  const pro = new SponsorsManager({ config: SPONSORS, http: async () => ({ status: 200, json: {} }), tokens: { get: () => null, set: () => {}, clear: () => {} }, store: { load: () => null, save: () => {} } });
+  p.pro = pro;
+  bindPro(pro);
+  p.onunload();
+  expect(p.pro).toBeNull();
+  expect(isPro()).toBe(false);
  });
 });

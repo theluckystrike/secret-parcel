@@ -27,7 +27,7 @@ export default class SecretParcelPlugin extends Plugin {
   this.addCommand({ id: 'export-profiles', name: `Saved export profiles (${PRO_LABEL})`, callback: () => this.openProfiles() });
   this.app.workspace.onLayoutReady(() => { void pro.refresh(); this.registerInterval(window.setInterval(() => void pro.refresh(), 6 * 60 * 60 * 1000)); });
  }
- onunload(): void { this.closeDialogs(); resetPro(); }
+ onunload(): void { this.closeDialogs(); resetPro(); this.pro = null; this.busy = false; }
  async saveSettings(): Promise<void> { await this.saveData(this.prefs); }
  needsPro(): boolean { if (isPro()) return false; proNotice('This is a pro feature.'); return true; }
  openExport(backup = false, prefix = '', folder = this.prefs.folder): void {
@@ -57,7 +57,7 @@ export default class SecretParcelPlugin extends Plugin {
   new TextReport(this, `Parcel comparison (${PRO_LABEL})`, { 'New IDs': result.newIds, 'Missing from parcel': result.missing, 'Changed IDs': result.changed, 'Unchanged IDs': result.unchanged }).open();
  }
  async readParcel(file: TFile, pass: string): Promise<Payload> {
-  if (file.stat.size > MAX_FILE) throw new Error('Parcel file exceeds 48 MB.');
+  if (!file || !file.stat || !Number.isFinite(file.stat.size) || file.stat.size > MAX_FILE) throw new Error('Parcel file exceeds 48 MB.');
   return decrypt(await this.app.vault.read(file), pass);
  }
  async exportSecrets(ids: string[], pass: string, folder: string, backup = false): Promise<TFile> {

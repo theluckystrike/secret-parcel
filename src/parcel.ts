@@ -6,7 +6,7 @@ export const PASSPHRASE_ERROR = 'Passphrase must have 8 or more characters.';
 export const DECRYPT_ERROR = 'Wrong passphrase or damaged file.';
 export const MAX_FILE = 48 * 1024 * 1024;
 const encoder = new TextEncoder();
-export function checkPassphrase(pass: string): void { if ([...pass].length < 8) throw new Error(PASSPHRASE_ERROR); }
+export function checkPassphrase(pass: string): void { if (typeof pass !== 'string' || [...pass].length < 8) throw new Error(PASSPHRASE_ERROR); }
 export function validatePayload(input: unknown): Payload {
  if (!input || typeof input !== 'object' || !('entries' in input) || !Array.isArray(input.entries)) throw new Error('Invalid payload: entries must be a list.');
  const seen = new Set<string>();
@@ -48,8 +48,10 @@ export async function decrypt(text: string, pass: string): Promise<Payload> {
  let plain: unknown;
  try {
   checkPassphrase(pass);
-  if (text.length > MAX_FILE) throw new Error(DECRYPT_ERROR);
-  const p = JSON.parse(text) as Partial<Parcel>;
+  if (typeof text !== 'string') throw new Error(DECRYPT_ERROR);
+  const clean = text.startsWith('\uFEFF') ? text.slice(1) : text;
+  if (clean.length > MAX_FILE) throw new Error(DECRYPT_ERROR);
+  const p = JSON.parse(clean) as Partial<Parcel>;
   if (!p || p.v !== 1 || p.kdf?.name !== 'PBKDF2' || p.kdf.hash !== 'SHA-256' || p.kdf.iterations !== 310000) throw new Error(DECRYPT_ERROR);
   const salt = unbase64(p.salt, 16); const iv = unbase64(p.iv, 12); const ct = unbase64(p.ct);
   const raw = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, await key(pass, salt), ct);
@@ -88,13 +90,20 @@ export async function compare(payload: Payload, storage: Storage): Promise<{ new
  }
  return result;
 }
-export function filterIds(ids: string[], prefix: string): string[] { return ids.filter(id => id.startsWith(prefix)); }
+export function filterIds(ids: string[], prefix: string): string[] {
+ if (!Array.isArray(ids)) return [];
+ const p = typeof prefix === 'string' ? prefix : '';
+ return ids.filter(id => typeof id === 'string' && id.startsWith(p));
+}
 export function folderPath(input: string): string {
+ if (typeof input !== 'string') throw new Error('Choose a normal vault folder. Hidden folders and relative paths are not allowed.');
  const path = input.trim().replace(/\\/g, '/').replace(/^\/+|\/+$/g, '');
- if (!path || path.split('/').some(part => !part || part === '.' || part === '..' || part.startsWith('.') || /[:*?"<>|]/.test(part))) throw new Error('Choose a normal vault folder. Hidden folders and relative paths are not allowed.');
+ const hasControlChar = (s: string) => Array.from(s).some(ch => ch.charCodeAt(0) < 32);
+ if (!path || path.split('/').some(part => !part || part === '.' || part === '..' || part.startsWith('.') || part.endsWith('.') || part.trim() !== part || /[:*?"<>|]/.test(part) || hasControlChar(part))) throw new Error('Choose a normal vault folder. Hidden folders and relative paths are not allowed.');
  return path;
 }
 export function fileStamp(d: Date): string {
+ const safe = d instanceof Date && Number.isFinite(d.getTime()) ? d : new Date();
  const pad = (n: number) => String(n).padStart(2, '0');
- return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}`;
+ return `${safe.getFullYear()}-${pad(safe.getMonth() + 1)}-${pad(safe.getDate())}-${pad(safe.getHours())}${pad(safe.getMinutes())}`;
 }

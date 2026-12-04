@@ -9,11 +9,11 @@ export interface Profile { name: string; prefix: string; folder: string }
 export interface SecretParcelSettings { folder: string; keep: number; profiles: Profile[]; backups: string[] }
 export const DEFAULT_SETTINGS: SecretParcelSettings = { folder: 'Secret Parcels', keep: 5, profiles: [], backups: [] };
 export function normalizeSettings(input: Partial<SecretParcelSettings> | null | undefined): SecretParcelSettings {
- const s = input ?? {};
- return { folder: typeof s.folder === 'string' ? s.folder : DEFAULT_SETTINGS.folder,
+ const s = input && typeof input === 'object' && !Array.isArray(input) ? input : {};
+ return { folder: typeof s.folder === 'string' && s.folder.trim().length > 0 ? s.folder.trim() : DEFAULT_SETTINGS.folder,
  keep: typeof s.keep === 'number' && Number.isFinite(s.keep) ? Math.max(1, Math.min(100, Math.round(s.keep))) : 5,
- profiles: Array.isArray(s.profiles) ? s.profiles.filter(p => p && typeof p.name === 'string' && typeof p.prefix === 'string' && typeof p.folder === 'string').slice(0, 50) : [],
- backups: Array.isArray(s.backups) ? s.backups.filter((p): p is string => typeof p === 'string' && /(?:^|\/)backup-\d{4}-\d{2}-\d{2}-\d{4}(?:-\d+)?\.secretparcel\.json$/.test(p)).slice(-1000) : [] };
+ profiles: Array.isArray(s.profiles) ? s.profiles.filter(p => p && typeof p.name === 'string' && p.name.trim().length > 0 && typeof p.prefix === 'string' && typeof p.folder === 'string').slice(0, 50) : [],
+ backups: Array.isArray(s.backups) ? s.backups.filter((p): p is string => typeof p === 'string').map(p => p.replace(/\\/g, '/')).filter(p => /(?:^|\/)backup-\d{4}-\d{2}-\d{2}-\d{4}(?:-\d+)?\.secretparcel\.json$/.test(p)).slice(-1000) : [] };
 }
 export class SecretParcelSettingTab extends LegacySettingTab {
  private stop: (() => void) | null = null;
