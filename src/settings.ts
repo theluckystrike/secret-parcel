@@ -24,7 +24,18 @@ export class SecretParcelSettingTab extends LegacySettingTab {
   new Setting(this.containerEl).setName(`Backup retention (${PRO_LABEL})`).setDesc('Keep 1 to 100 tracked backups. Older tracked files are removed with the Obsidian deletion preference after a successful backup.').addText(t => t.setValue(String(this.plugin.prefs.keep)).onChange(v => { const n = Number(v); if (Number.isInteger(n) && n >= 1 && n <= 100) { this.plugin.prefs.keep = n; void this.plugin.saveSettings(); } }));
   new Setting(this.containerEl).setName(`Saved export profiles (${PRO_LABEL})`).setDesc('Save a name, ID prefix and folder. Passphrases are not saved.').addButton(b => b.setButtonText('Manage profiles').onClick(() => this.plugin.openProfiles()));
   new Setting(this.containerEl).setName('Pro').setHeading();
-  if (!this.plugin.pro || proNoticeKind(this.plugin.pro) === 'pitch') { renderProValueCard(this.containerEl, { pluginId: 'secret-parcel', surface: 'settings', detail: PRO_UI.proSummary }); }
+  if (!this.plugin.pro || proNoticeKind(this.plugin.pro) === 'pitch') {
+   renderProValueCard(this.containerEl, {
+    pluginId: 'secret-parcel',
+    surface: 'settings',
+    detail: PRO_UI.proSummary,
+    proFeatures: [
+     'Save reusable export profiles with ID prefix filters and target folders',
+     'Create dated encrypted backups with automatic retention cleanup (1 to 100)',
+     'Compare a parcel against your current keychain before importing',
+    ],
+   });
+  }
   if (this.plugin.pro) { fillGetProSetting(new Setting(this.containerEl), this.plugin.pro, PRO_UI); this.stop = fillAccountSetting(new Setting(this.containerEl), this.plugin.pro, PRO_UI); }
   renderHelloSettings(this.containerEl);
  }
